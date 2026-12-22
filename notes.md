@@ -3,13 +3,13 @@
 start with question :
 user query :the use asking what is our company leave carry-forward limit ?
 
-an LLM nevvr trained on our HR Policy it may say it does not know or it may predict confident wrong number it has tree stage gap.
+an LLM nevr trained on our HR Policy it may say it does not know or it may predict confident wrong number it has tree stage gap.
 
     1. *privet knowledge :* it never seen the privete document.
     2. *fresh kowledge :* the model does not know the latest or updated knowledge 
     3. *hallusinates :* the model might genarate an anwer it sound corret but actualy it's worng.
 
-RAF = (RETRAIVEL AGMENTED GENARATION) 
+RAFG = (RETRAIVEL AGMENTED GENARATION) 
 RETRIVEL => geting a relevnted information
 AGMENTED => provide the information additnal information
 GENARATION =>   llm genarate the answer using context.
@@ -39,5 +39,41 @@ flowchart TD
 
   indexing : preper the documnet before anyone ask question 
   quering : find the relevented information and denerate an answer when someone is ask question.
+
+## the math retrievel
+an embedding placed in list of number so that text with simila meaning point in the same direction we mesure with cosign similarity:
+
+```cos(q, d) = (q · d) / (|q| × |d|)```
+
+q = [1, 2, 0]
+d = [10, 20, 0]
+
+  (q · d)     = (1*10) + (2 *20) + (0 * 0)
+  (q · d)     = (10) + (20) + (0)
+  (q · d)     = 50
+
+c(q) =sq(1) + sq(2) + sq(0)
+  m(q) = 1 + 2 + 0
+       = 5
+       =sqrt(2.236) 
+
+m(d)  = sq(10) + sq(20) + sqr(0)
+      = 100 + 400 + 0
+      = 500 
+      = sqrt(500)
+      = 22.360
+
+      = 2.236 *  22.360
+
+      = 50 
+
+      (q .d ) = 50 / 50 = 1
+
+      = 1 
+1 means stright direction 
+0.9 almost same 
+0.5 some similarity 
+
+## building from the scratch in python.
 
   
