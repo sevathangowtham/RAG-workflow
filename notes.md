@@ -76,4 +76,5 @@ m(d)  = sq(10) + sq(20) + sqr(0)
 
 ## building from the scratch in python.
 
+*Goal:* answer the leave question from three sentences, using only the standard library.
   
