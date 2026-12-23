@@ -1,5 +1,7 @@
 from pathlib import Path
-
+import math
+import re
+from collections import Counter
 #DOC_PATH = Path("data/hr_policy.txt")
 DOC_PATH = Path(__file__).parent / "data/hr_policy.txt"
 
@@ -27,3 +29,34 @@ for i ,chunk in enumerate(chunks , start =1):
     print(f"[{i}] {n_words:>3} words | {chunk.splitlines()[0]}")
 
 print(chunks[1])
+
+text = (Path(__file__).parent / "data/hr_policy.txt").read_text(encoding="utf-8")
+chunks = [p.strip() for p in text.split("\n\n") if p.strip()]
+def tokens(s):
+    return re.findall(r"[a-z0-9]+", s.lower())
+N = len(chunks)
+df = Counter(w for c in chunks for w in set(tokens(c)))
+def idf(word):
+    return math.log((N + 1) / (df.get(word, 0) + 1)) + 1
+def embed(s):
+    tf = Counter(tokens(s))
+    return {w: count * idf(w) for w, count in tf.items()}
+vectors = [embed(c) for c in chunks]
+def cosine(a, b):
+    dot = sum(a[w] * b.get(w, 0) for w in a)
+    len_a = math.sqrt(sum(v * v for v in a.values()))
+    len_b = math.sqrt(sum(v * v for v in b.values()))
+    return dot / (len_a * len_b) if len_a and len_b else 0.0
+print(f"Chunks: {N} | Distinct words (dimensions): {len(df)}\n")
+print("Chunk 3 (Carry Forward) - top 5 weighted words:")
+top5 = sorted(vectors[2].items(), key=lambda kv: kv[1], reverse=True)[:5]
+for word, weight in top5:
+    print(f"  {word:<10} {weight:.2f}")
+print("\nSimilarity of 'Carry Forward' to each chunk:")
+for i, v in enumerate(vectors, start=1):
+    score = cosine(vectors[2], v)
+    print(f"  [{i}] {chunks[i-1].splitlines()[0]:<45} {score:.2f}")
+
+
+
+
