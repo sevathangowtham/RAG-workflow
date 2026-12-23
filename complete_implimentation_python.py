@@ -110,3 +110,29 @@ print(f"\nNot searchable: {skipped}")
 
 same = loaded["records"][2]["vector"] == index[2]["vector"]
 print(f"Round trip identical: {same}")
+
+# ---------- STEP 4: RETRIEVE ----------
+def retrieve(question, k=3):                      
+    q_vec = embed(question)                      
+    scored = []                                   
+    for rec in index:                             
+        if not rec["searchable"]:                 
+            continue                              
+        score = cosine(q_vec, rec["vector"])      
+        scored.append((score, rec))              
+    scored.sort(key=lambda pair: pair[0], reverse=True)  
+    return scored[:k]                  
+
+test_questions = [                                
+    "How many paid leave days can I carry forward?",
+    "Can I work from home?",
+    "When does the cafeteria open?",
+    "How long is the notice period?",
+    "Do I get a bonus?", 
+    'What happens to my leave when I resign?'                      
+]
+
+for q in test_questions:                          
+    print(f"\nQ: {q}")                            
+    for score, rec in retrieve(q):                
+        print(f"  {score:.2f}  [{rec['id']}] {rec['heading']}")
