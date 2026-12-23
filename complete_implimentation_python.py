@@ -136,3 +136,27 @@ for q in test_questions:
     print(f"\nQ: {q}")                            
     for score, rec in retrieve(q):                
         print(f"  {score:.2f}  [{rec['id']}] {rec['heading']}")
+
+MIN_SCORE = 0.15                                  # below this, the match is too weak to trust
+
+
+def build_prompt(question, k=2):                  
+    results = retrieve(question, k)               
+    results = [(s, rec) for s, rec in results if s >= MIN_SCORE]  
+    if not results:                               
+        return None                              
+    context = "\n\n".join(f"[{rec['id']}] {rec['text']}" for s, rec in results)  
+    prompt = f"""You are an HR assistant. Answer using ONLY the context below.
+Cite the source number like [3]. If the answer is not in the context, say "I don't know."
+Context:
+{context}
+
+Question: {question}
+Answer:"""                                        
+    return prompt                                 
+
+
+for q in ["How many paid leave days can I carry forward?", "Do I get a bonus?"]:  
+    p = build_prompt(q)                           
+    print("\n" + "=" * 60)                       
+    print(p if p else f"Q: {q}\n-> No chunk scored above {MIN_SCORE}. Skip the LLM: answer \"I don't know.\"")
