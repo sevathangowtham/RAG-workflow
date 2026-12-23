@@ -1,6 +1,7 @@
 from pathlib import Path
 import math
 import re
+import json
 from collections import Counter
 #DOC_PATH = Path("data/hr_policy.txt")
 DOC_PATH = Path(__file__).parent / "data/hr_policy.txt"
@@ -58,5 +59,54 @@ for i, v in enumerate(vectors, start=1):
     print(f"  [{i}] {chunks[i-1].splitlines()[0]:<45} {score:.2f}")
 
 
+HERE = Path(__file__).parent
+text = (HERE / "data/hr_policy.txt").read_text(encoding="utf-8")
+chunks = [p.strip() for p in text.split("\n\n") if p.strip()]
+STOPWORDS = {"to", "the", "of", "a", "is", "and", "or", "in", "on", "be",
+             "for", "can", "it", "an", "are", "with", "than", "at", "per"}
+def tokens(s):
+    # Lowercase, keep letters/digits only, then drop stopwords.
+    return [w for w in re.findall(r"[a-z0-9]+", s.lower()) if w not in STOPWORDS]
 
 
+N = len(chunks)
+df = Counter(w for c in chunks for w in set(tokens(c)))
+
+
+def idf(word):
+    return math.log((N + 1) / (df.get(word, 0) + 1)) + 1
+
+
+def embed(s):
+    return {w: c * idf(w) for w, c in Counter(tokens(s)).items()}
+index = []
+for i, chunk in enumerate(chunks, start=1):
+    heading = chunk.splitlines()[0]
+    is_policy = bool(re.match(r"^\d+\.", heading))
+    index .append({
+        "id": i,                    
+        "heading": heading,            
+        "text": chunk,                
+        "searchable": is_policy,     
+        "vector": embed(chunk),       })
+    
+
+store = {"N": N, "df": dict(df), "records": index}
+out_path = HERE / "data/index.json"
+out_path.write_text(json.dumps(store), encoding="utf-8")
+loaded = json.loads(out_path.read_text(encoding="utf-8"))
+print(f"Saved {len(store['records'])} records -> loaded {len(loaded['records'])}")
+print(f"index.json size: {out_path.stat().st_size / 1024:.1f} KB")
+r = loaded["records"][2]
+print("\nRecord 3 holds:")
+print(f"  id={r['id']}  heading='{r['heading']}'  searchable={r['searchable']}")
+print(f"  text   : {r['text'][:60]}...")
+print(f"  vector : {len(r['vector'])} non-zero words, e.g. "
+      f"{dict(list(r['vector'].items())[:3])}")
+
+skipped = [x["heading"] for x in loaded["records"] if not x["searchable"]]
+print(f"\nNot searchable: {skipped}")
+
+
+same = loaded["records"][2]["vector"] == index[2]["vector"]
+print(f"Round trip identical: {same}")
